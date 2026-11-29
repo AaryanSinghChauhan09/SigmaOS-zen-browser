@@ -11,9 +11,18 @@ Zen Browser workspace, theme, and profile integration in Rust for SigmaOS.
 
 ## Usage
 
-```bash
-cargo run -- workspaces
-cargo test
+```sh
+usage: sigmaos-zen-browser <command> [args]
+commands:
+  list                              list profiles
+  show <profile>                    show profile details
+  workspace <profile> <id> <name> <icon> [url...]   add/update a workspace
+  pin <profile> <ws-id> <url>       pin a URL to a workspace
+  theme <profile> <accent> [compact|full] [left|right] [opaque|transparent]
+  split <profile> <on|off>          toggle split view
+  export <profile>                  export workspaces JSON
+  args <profile>                    build launch arguments
+  validate <profile>                validate profile
 ```
 
 ## License

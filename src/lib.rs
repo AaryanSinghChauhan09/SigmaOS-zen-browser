@@ -177,4 +177,116 @@ mod tests {
             Err(ZenError::InvalidPinnedUrl("ftp://bad.example".to_string()))
         );
     }
+
+    #[test]
+    fn test_empty_workspace_name_rejected() {
+        // Arrange
+        let mut profile = ZenProfile::default();
+        profile.workspaces[0].name = "  ".to_string();
+
+        // Act
+        let result = profile.validate();
+
+        // Assert
+        assert_eq!(result, Err(ZenError::EmptyWorkspaceName));
+    }
+
+    #[test]
+    fn test_valid_http_url() {
+        // Arrange
+        let mut profile = ZenProfile::default();
+        profile.workspaces[0].pinned_urls.push("http://example.com".to_string());
+
+        // Act
+        let result = profile.validate();
+
+        // Assert
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_valid_https_url() {
+        // Arrange
+        let mut profile = ZenProfile::default();
+        profile.workspaces[0].pinned_urls.push("https://example.com".to_string());
+
+        // Act
+        let result = profile.validate();
+
+        // Assert
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_build_launch_args_compact() {
+        // Arrange
+        let profile = ZenProfile::default();
+
+        // Act
+        let args = profile.build_launch_args();
+
+        // Assert
+        assert!(args.contains(&"-P".to_string()));
+        assert!(args.contains(&"sigma-default".to_string()));
+        assert!(args.contains(&"--zen-compact".to_string()));
+    }
+
+    #[test]
+    fn test_build_launch_args_no_compact() {
+        // Arrange
+        let mut profile = ZenProfile::default();
+        profile.theme.compact_mode = false;
+
+        // Act
+        let args = profile.build_launch_args();
+
+        // Assert
+        assert!(!args.contains(&"--zen-compact".to_string()));
+    }
+
+    #[test]
+    fn test_default_theme() {
+        // Arrange / Act
+        let theme = ZenTheme::default();
+
+        // Assert
+        assert_eq!(theme.accent_color, "#7aa2f7");
+        assert!(theme.compact_mode);
+        assert_eq!(theme.sidebar_position, SidebarPosition::Left);
+        assert!(theme.transparency);
+    }
+
+    #[test]
+    fn test_sidebar_positions() {
+        // Arrange / Act / Assert
+        assert_ne!(SidebarPosition::Left, SidebarPosition::Right);
+    }
+
+    #[test]
+    fn test_profile_with_no_workspaces() {
+        // Arrange
+        let mut profile = ZenProfile::default();
+        profile.workspaces.clear();
+
+        // Act
+        let result = profile.validate();
+        let json = profile.export_workspaces_json();
+
+        // Assert
+        assert!(result.is_ok());
+        assert!(json.is_ok());
+    }
+
+    #[test]
+    fn test_workspace_with_empty_pinned_urls() {
+        // Arrange
+        let mut profile = ZenProfile::default();
+        profile.workspaces[0].pinned_urls.clear();
+
+        // Act
+        let result = profile.validate();
+
+        // Assert
+        assert!(result.is_ok());
+    }
 }

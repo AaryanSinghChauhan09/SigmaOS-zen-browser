@@ -1,16 +1,6 @@
 [component]
 name = "SigmaOS-zen-browser"
-tier = 2
-stability = "beta"
+description = "Zen Browser workspace, theme, and profile integration in Rust"
+category = "browser"
+license = "GPL-3.0-or-later"
 language = "rust"
-description = "Zen Browser compatibility layer for SigmaOS"
-upstream = []
-
-[contract]
-provides = ["component"]
-depends_on = []
-
-[maturity]
-status = "Implemented"
-test_evidence = "Compiles and passes AAA unit tests"
-next_milestone = "Hardware and runtime integration"

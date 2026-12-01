@@ -1,16 +1,40 @@
 # SigmaOS-zen-browser
 
-Zen Browser compatibility layer for SigmaOS
+Zen Browser workspace, theme, and profile integration in Rust for SigmaOS.
 
-- **Category:** Browser
-- **Engine:** Rust
-- **Language:** Rust
+## Features
 
-## Build & Test
+- Multi-workspace organization with pinned URLs and container colors
+- Compact mode and sidebar layout configuration (`Left` / `Right`)
+- Workspace validation (duplicate IDs, URL scheme validation)
+- JSON workspace export and launch argument builder
+
+## Usage
 
 ```sh
-cargo build
-cargo test
+usage: sigmaos-zen-browser <command> [args]
+commands:
+  list                              list profiles
+  show <profile>                    show profile details
+  workspace <profile> <id> <name> <icon> [url...]   add/update a workspace
+  pin <profile> <ws-id> <url>       pin a URL to a workspace
+  theme <profile> <accent> [compact|full] [left|right] [opaque|transparent]
+  split <profile> <on|off>          toggle split view
+  export <profile>                  export workspaces JSON
+  args <profile>                    build launch arguments
+  validate <profile>                validate profile
 ```
 
-Part of the SigmaOS multi-repository component ecosystem.
+## License
+
+GPL-3.0-or-later
+
+## See Also
+
+Related SigmaOS **browser** repositories:
+
+- [SigmaOS-brave](../SigmaOS-brave/README.md) — Brave browser integration and launcher profile manager in Rust
+- [SigmaOS-chromium](../SigmaOS-chromium/README.md) — Chromium browser profile and policy management for SigmaOS
+- [SigmaOS-firefox](../SigmaOS-firefox/README.md) — Firefox profile and extension manager in Rust
+- [SigmaOS-librewolf](../SigmaOS-librewolf/README.md) — LibreWolf hardened Firefox profile manager and policy auditor in Rust
+- [SigmaOS-waterfox](../SigmaOS-waterfox/README.md) — Waterfox hardened profile manager in Rust

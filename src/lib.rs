@@ -1,96 +1,129 @@
-// SPDX-License-Identifier: Apache-2.0
-//! SigmaOS-zen-browser: zen browser component model.
-//!
-//! Real implementation: browsers, events, validation, deterministic storage.
-//! Replaces the placeholder stub.
+#![forbid(unsafe_code)]
 
-use std::collections::BTreeMap;
-use std::fmt;
+use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
+use thiserror::Error;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Browser {
-    pub id: String,
-    pub name: String,
-    pub kind: String,
-    pub detail: String,
+/// Errors returned by the Zen Browser integration.
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum ZenError {
+    #[error("workspace name cannot be empty")]
+    EmptyWorkspaceName,
+
+    #[error("duplicate workspace id '{0}'")]
+    DuplicateWorkspaceId(String),
+
+    #[error("invalid pinned URL '{0}': must start with http:// or https://")]
+    InvalidPinnedUrl(String),
+
+    #[error("JSON serialization error: {0}")]
+    JsonError(String),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Event {
-    pub id: String,
-    pub subject: String,
-    pub detail: String,
-    pub timestamp: u64,
+/// Sidebar placement in Zen Browser.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SidebarPosition {
+    Left,
+    Right,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ZenBrowserError {
-    EmptyBrowserName,
-    DuplicateBrowser(String),
-    EmptyEventSubject,
+/// Theme configuration for Zen Browser.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ZenTheme {
+    pub accent_color: String,
+    pub compact_mode: bool,
+    pub sidebar_position: SidebarPosition,
+    pub transparency: bool,
 }
 
-impl fmt::Display for ZenBrowserError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::EmptyBrowserName => write!(f, "browser name must not be empty"),
-            Self::DuplicateBrowser(id) => write!(f, "duplicate browser {:?}", id),
-            Self::EmptyEventSubject => write!(f, "event subject must not be empty"),
-        }
-    }
-}
-
-impl std::error::Error for ZenBrowserError {}
-
-pub struct ZenBrowser {
-    pub name: String,
-    browsers: BTreeMap<String, Browser>,
-    events: BTreeMap<String, Event>,
-}
-
-impl ZenBrowser {
-    pub fn new(name: impl Into<String>) -> Self {
+impl Default for ZenTheme {
+    fn default() -> Self {
         Self {
-            name: name.into(),
-            browsers: BTreeMap::new(),
-            events: BTreeMap::new(),
+            accent_color: "#7aa2f7".to_string(),
+            compact_mode: true,
+            sidebar_position: SidebarPosition::Left,
+            transparency: true,
         }
     }
+}
 
-    pub fn add_browser(&mut self, item: Browser) -> Result<(), ZenBrowserError> {
-        if item.name.trim().is_empty() {
-            return Err(ZenBrowserError::EmptyBrowserName);
+/// A Zen Browser workspace with pinned tabs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ZenWorkspace {
+    pub id: String,
+    pub name: String,
+    pub icon: String,
+    pub pinned_urls: Vec<String>,
+}
+
+/// Complete Zen Browser profile configuration.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ZenProfile {
+    pub profile_name: String,
+    pub split_view_enabled: bool,
+    pub theme: ZenTheme,
+    pub workspaces: Vec<ZenWorkspace>,
+}
+
+impl Default for ZenProfile {
+    fn default() -> Self {
+        Self {
+            profile_name: "sigma-default".to_string(),
+            split_view_enabled: true,
+            theme: ZenTheme::default(),
+            workspaces: vec![
+                ZenWorkspace {
+                    id: "ws-dev".to_string(),
+                    name: "Development".to_string(),
+                    icon: "code".to_string(),
+                    pinned_urls: vec!["https://docs.rs".to_string()],
+                },
+                ZenWorkspace {
+                    id: "ws-research".to_string(),
+                    name: "Research".to_string(),
+                    icon: "book".to_string(),
+                    pinned_urls: vec!["https://crates.io".to_string()],
+                },
+            ],
         }
-        let id = item.id.clone();
-        if self.browsers.contains_key(&id) {
-            return Err(ZenBrowserError::DuplicateBrowser(id.clone()));
+    }
+}
+
+impl ZenProfile {
+    /// Validates workspaces and pinned URLs.
+    pub fn validate(&self) -> Result<(), ZenError> {
+        let mut seen_ids = HashSet::new();
+        for ws in &self.workspaces {
+            if ws.name.trim().is_empty() {
+                return Err(ZenError::EmptyWorkspaceName);
+            }
+            if !seen_ids.insert(ws.id.clone()) {
+                return Err(ZenError::DuplicateWorkspaceId(ws.id.clone()));
+            }
+            for url in &ws.pinned_urls {
+                if !(url.starts_with("http://") || url.starts_with("https://")) {
+                    return Err(ZenError::InvalidPinnedUrl(url.clone()));
+                }
+            }
         }
-        self.browsers.insert(id, item);
         Ok(())
     }
 
-    pub fn browser_count(&self) -> usize {
-        self.browsers.len()
+    /// Exports validated workspace configuration as JSON.
+    pub fn export_workspaces_json(&self) -> Result<String, ZenError> {
+        self.validate()?;
+        serde_json::to_string_pretty(&self.workspaces)
+            .map_err(|e| ZenError::JsonError(e.to_string()))
     }
 
-    pub fn get_browser(&self, id: &str) -> Option<&Browser> {
-        self.browsers.get(id)
-    }
-
-    pub fn add_event(&mut self, event: Event) -> Result<(), ZenBrowserError> {
-        if event.subject.trim().is_empty() {
-            return Err(ZenBrowserError::EmptyEventSubject);
+    /// Builds CLI launch arguments for Zen Browser.
+    pub fn build_launch_args(&self) -> Vec<String> {
+        let mut args = vec!["-P".to_string(), self.profile_name.clone()];
+        if self.theme.compact_mode {
+            args.push("--zen-compact".to_string());
         }
-        self.events.insert(event.id.clone(), event);
-        Ok(())
-    }
-
-    pub fn event_count(&self) -> usize {
-        self.events.len()
-    }
-
-    pub fn get_event(&self, id: &str) -> Option<&Event> {
-        self.events.get(id)
+        args
     }
 }
 
@@ -98,51 +131,162 @@ impl ZenBrowser {
 mod tests {
     use super::*;
 
-    fn sample_browser(id: &str, name: &str) -> Browser {
-        Browser {
-            id: id.into(),
-            name: name.into(),
-            kind: "default".into(),
-            detail: String::new(),
-        }
+    #[test]
+    fn test_export_workspaces_json_aaa() {
+        // Arrange
+        let profile = ZenProfile::default();
+
+        // Act
+        let json = profile.export_workspaces_json().expect("export json");
+
+        // Assert
+        assert!(json.contains("\"ws-dev\""));
+        assert!(json.contains("\"https://docs.rs\""));
     }
 
     #[test]
-    fn test_create() {
-        let m = ZenBrowser::new("ZenBrowser");
-        assert_eq!(m.name, "ZenBrowser");
-        assert_eq!(m.browser_count(), 0);
-        assert_eq!(m.event_count(), 0);
+    fn test_duplicate_workspace_id_rejected_aaa() {
+        // Arrange
+        let mut profile = ZenProfile::default();
+        profile.workspaces.push(ZenWorkspace {
+            id: "ws-dev".to_string(),
+            name: "Duplicate".to_string(),
+            icon: "star".to_string(),
+            pinned_urls: vec![],
+        });
+
+        // Act
+        let result = profile.validate();
+
+        // Assert
+        assert_eq!(result, Err(ZenError::DuplicateWorkspaceId("ws-dev".to_string())));
     }
 
     #[test]
-    fn test_add_browser() {
-        let mut m = ZenBrowser::new("ZenBrowser");
-        m.add_browser(sample_browser("a1", "Alpha")).unwrap();
-        assert_eq!(m.browser_count(), 1);
-        assert!(m.get_browser("a1").is_some());
+    fn test_invalid_pinned_url_rejected_aaa() {
+        // Arrange
+        let mut profile = ZenProfile::default();
+        profile.workspaces[0].pinned_urls.push("ftp://bad.example".to_string());
+
+        // Act
+        let result = profile.validate();
+
+        // Assert
+        assert_eq!(
+            result,
+            Err(ZenError::InvalidPinnedUrl("ftp://bad.example".to_string()))
+        );
     }
 
     #[test]
-    fn test_empty_name_rejected() {
-        let mut m = ZenBrowser::new("ZenBrowser");
-        assert!(m.add_browser(sample_browser("x", "   ")).is_err());
+    fn test_empty_workspace_name_rejected() {
+        // Arrange
+        let mut profile = ZenProfile::default();
+        profile.workspaces[0].name = "  ".to_string();
+
+        // Act
+        let result = profile.validate();
+
+        // Assert
+        assert_eq!(result, Err(ZenError::EmptyWorkspaceName));
     }
 
     #[test]
-    fn test_duplicate_rejected() {
-        let mut m = ZenBrowser::new("ZenBrowser");
-        m.add_browser(sample_browser("x", "One")).unwrap();
-        assert!(m.add_browser(sample_browser("x", "Two")).is_err());
+    fn test_valid_http_url() {
+        // Arrange
+        let mut profile = ZenProfile::default();
+        profile.workspaces[0].pinned_urls.push("http://example.com".to_string());
+
+        // Act
+        let result = profile.validate();
+
+        // Assert
+        assert!(result.is_ok());
     }
 
     #[test]
-    fn test_event_validation() {
-        let mut m = ZenBrowser::new("ZenBrowser");
-        let bad = Event { id: "e1".into(), subject: "".into(), detail: String::new(), timestamp: 0 };
-        assert!(m.add_event(bad).is_err());
-        let good = Event { id: "e1".into(), subject: "boot".into(), detail: String::new(), timestamp: 1 };
-        m.add_event(good).unwrap();
-        assert_eq!(m.event_count(), 1);
+    fn test_valid_https_url() {
+        // Arrange
+        let mut profile = ZenProfile::default();
+        profile.workspaces[0].pinned_urls.push("https://example.com".to_string());
+
+        // Act
+        let result = profile.validate();
+
+        // Assert
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_build_launch_args_compact() {
+        // Arrange
+        let profile = ZenProfile::default();
+
+        // Act
+        let args = profile.build_launch_args();
+
+        // Assert
+        assert!(args.contains(&"-P".to_string()));
+        assert!(args.contains(&"sigma-default".to_string()));
+        assert!(args.contains(&"--zen-compact".to_string()));
+    }
+
+    #[test]
+    fn test_build_launch_args_no_compact() {
+        // Arrange
+        let mut profile = ZenProfile::default();
+        profile.theme.compact_mode = false;
+
+        // Act
+        let args = profile.build_launch_args();
+
+        // Assert
+        assert!(!args.contains(&"--zen-compact".to_string()));
+    }
+
+    #[test]
+    fn test_default_theme() {
+        // Arrange / Act
+        let theme = ZenTheme::default();
+
+        // Assert
+        assert_eq!(theme.accent_color, "#7aa2f7");
+        assert!(theme.compact_mode);
+        assert_eq!(theme.sidebar_position, SidebarPosition::Left);
+        assert!(theme.transparency);
+    }
+
+    #[test]
+    fn test_sidebar_positions() {
+        // Arrange / Act / Assert
+        assert_ne!(SidebarPosition::Left, SidebarPosition::Right);
+    }
+
+    #[test]
+    fn test_profile_with_no_workspaces() {
+        // Arrange
+        let mut profile = ZenProfile::default();
+        profile.workspaces.clear();
+
+        // Act
+        let result = profile.validate();
+        let json = profile.export_workspaces_json();
+
+        // Assert
+        assert!(result.is_ok());
+        assert!(json.is_ok());
+    }
+
+    #[test]
+    fn test_workspace_with_empty_pinned_urls() {
+        // Arrange
+        let mut profile = ZenProfile::default();
+        profile.workspaces[0].pinned_urls.clear();
+
+        // Act
+        let result = profile.validate();
+
+        // Assert
+        assert!(result.is_ok());
     }
 }

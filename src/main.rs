@@ -13,7 +13,9 @@ fn state_path() -> PathBuf {
     let base = env::var_os("XDG_STATE_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
-            let mut p = env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/tmp"));
+            let mut p = env::var_os("HOME")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| PathBuf::from("/tmp"));
             p.push(".local/state");
             p
         });
@@ -39,7 +41,9 @@ fn save(profiles: &[ZenProfile]) -> Result<(), String> {
 }
 
 fn find<'a>(profiles: &'a mut [ZenProfile], name: &str) -> Result<&'a mut ZenProfile, String> {
-    profiles.iter_mut().find(|p| p.profile_name == name)
+    profiles
+        .iter_mut()
+        .find(|p| p.profile_name == name)
         .ok_or_else(|| format!("profile '{name}' not found"))
 }
 
@@ -68,21 +72,39 @@ fn main() {
         match args[0].as_str() {
             "list" => {
                 for p in &profiles {
-                    println!("{} ({} workspaces, split={})", p.profile_name, p.workspaces.len(), p.split_view_enabled);
+                    println!(
+                        "{} ({} workspaces, split={})",
+                        p.profile_name,
+                        p.workspaces.len(),
+                        p.split_view_enabled
+                    );
                 }
             }
             "show" => {
                 if args.len() != 2 {
                     return Err("usage: sigmaos-zen-browser show <profile>".into());
                 }
-                let p = profiles.iter().find(|p| p.profile_name == args[1])
+                let p = profiles
+                    .iter()
+                    .find(|p| p.profile_name == args[1])
                     .ok_or_else(|| format!("profile '{}' not found", args[1]))?;
                 println!("profile: {}", p.profile_name);
                 println!("split_view: {}", p.split_view_enabled);
-                println!("theme: accent={} compact={} sidebar={:?} transparent={}",
-                    p.theme.accent_color, p.theme.compact_mode, p.theme.sidebar_position, p.theme.transparency);
+                println!(
+                    "theme: accent={} compact={} sidebar={:?} transparent={}",
+                    p.theme.accent_color,
+                    p.theme.compact_mode,
+                    p.theme.sidebar_position,
+                    p.theme.transparency
+                );
                 for ws in &p.workspaces {
-                    println!("  [{}] {} ({}): {} pinned", ws.id, ws.name, ws.icon, ws.pinned_urls.len());
+                    println!(
+                        "  [{}] {} ({}): {} pinned",
+                        ws.id,
+                        ws.name,
+                        ws.icon,
+                        ws.pinned_urls.len()
+                    );
                 }
             }
             "workspace" => {
@@ -113,7 +135,10 @@ fn main() {
                     return Err("pinned URL must start with http:// or https://".into());
                 }
                 let p = find(&mut profiles, &args[1])?;
-                let ws = p.workspaces.iter_mut().find(|w| w.id == args[2])
+                let ws = p
+                    .workspaces
+                    .iter_mut()
+                    .find(|w| w.id == args[2])
                     .ok_or_else(|| format!("workspace '{}' not found", args[2]))?;
                 if !ws.pinned_urls.contains(&args[3]) {
                     ws.pinned_urls.push(args[3].clone());
@@ -169,7 +194,9 @@ fn main() {
                 if args.len() != 2 {
                     return Err("usage: sigmaos-zen-browser export <profile>".into());
                 }
-                let p = profiles.iter().find(|p| p.profile_name == args[1])
+                let p = profiles
+                    .iter()
+                    .find(|p| p.profile_name == args[1])
                     .ok_or_else(|| format!("profile '{}' not found", args[1]))?;
                 println!("{}", p.export_workspaces_json().map_err(|e| e.to_string())?);
             }
@@ -177,7 +204,9 @@ fn main() {
                 if args.len() != 2 {
                     return Err("usage: sigmaos-zen-browser args <profile>".into());
                 }
-                let p = profiles.iter().find(|p| p.profile_name == args[1])
+                let p = profiles
+                    .iter()
+                    .find(|p| p.profile_name == args[1])
                     .ok_or_else(|| format!("profile '{}' not found", args[1]))?;
                 println!("{}", p.build_launch_args().join(" "));
             }
@@ -185,7 +214,9 @@ fn main() {
                 if args.len() != 2 {
                     return Err("usage: sigmaos-zen-browser validate <profile>".into());
                 }
-                let p = profiles.iter().find(|p| p.profile_name == args[1])
+                let p = profiles
+                    .iter()
+                    .find(|p| p.profile_name == args[1])
                     .ok_or_else(|| format!("profile '{}' not found", args[1]))?;
                 p.validate().map_err(|e| e.to_string())?;
                 println!("valid");

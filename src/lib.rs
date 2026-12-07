@@ -159,14 +159,19 @@ mod tests {
         let result = profile.validate();
 
         // Assert
-        assert_eq!(result, Err(ZenError::DuplicateWorkspaceId("ws-dev".to_string())));
+        assert_eq!(
+            result,
+            Err(ZenError::DuplicateWorkspaceId("ws-dev".to_string()))
+        );
     }
 
     #[test]
     fn test_invalid_pinned_url_rejected_aaa() {
         // Arrange
         let mut profile = ZenProfile::default();
-        profile.workspaces[0].pinned_urls.push("ftp://bad.example".to_string());
+        profile.workspaces[0]
+            .pinned_urls
+            .push("ftp://bad.example".to_string());
 
         // Act
         let result = profile.validate();
@@ -195,7 +200,9 @@ mod tests {
     fn test_valid_http_url() {
         // Arrange
         let mut profile = ZenProfile::default();
-        profile.workspaces[0].pinned_urls.push("http://example.com".to_string());
+        profile.workspaces[0]
+            .pinned_urls
+            .push("http://example.com".to_string());
 
         // Act
         let result = profile.validate();
@@ -208,7 +215,9 @@ mod tests {
     fn test_valid_https_url() {
         // Arrange
         let mut profile = ZenProfile::default();
-        profile.workspaces[0].pinned_urls.push("https://example.com".to_string());
+        profile.workspaces[0]
+            .pinned_urls
+            .push("https://example.com".to_string());
 
         // Act
         let result = profile.validate();

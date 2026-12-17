@@ -16,3 +16,7 @@ Zen Browser integration for managing workspaces, sidebar themes, pinned tabs, an
 
 ## Testing
 Run: cargo test
+
+## Repository Skill
+
+- Read `.agents/skills/sigmaos-zen-browser-maintenance/SKILL.md` before changing code, tests, manifests, or documentation.

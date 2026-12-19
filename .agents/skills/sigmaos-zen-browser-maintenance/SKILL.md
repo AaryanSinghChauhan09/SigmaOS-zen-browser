@@ -1,6 +1,6 @@
 ---
 name: sigmaos-zen-browser-maintenance
-description: Maintain SigmaOS-zen-browser (system): Zen Browser workspace, theme, and profile integration in Rust
+description: "Maintain SigmaOS-zen-browser (system): Zen Browser workspace, theme, and profile integration in Rust"
 ---
 
 # SigmaOS-zen-browser Maintenance & Parity Skill

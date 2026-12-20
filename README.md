@@ -33,8 +33,8 @@ GPL-3.0-or-later
 
 Related SigmaOS **browser** repositories:
 
-- [SigmaOS-brave](../SigmaOS-brave/README.md) — Brave browser integration and launcher profile manager in Rust
-- [SigmaOS-chromium](../SigmaOS-chromium/README.md) — Chromium browser profile and policy management for SigmaOS
-- [SigmaOS-firefox](../SigmaOS-firefox/README.md) — Firefox profile and extension manager in Rust
-- [SigmaOS-librewolf](../SigmaOS-librewolf/README.md) — LibreWolf hardened Firefox profile manager and policy auditor in Rust
-- [SigmaOS-waterfox](../SigmaOS-waterfox/README.md) — Waterfox hardened profile manager in Rust
+- [SigmaOS-brave](https://github.com/AaryanSinghChauhan09/SigmaOS-brave) — Brave browser integration and launcher profile manager in Rust
+- [SigmaOS-chromium](https://github.com/AaryanSinghChauhan09/SigmaOS-chromium) — Chromium browser profile and policy management for SigmaOS
+- [SigmaOS-firefox](https://github.com/AaryanSinghChauhan09/SigmaOS-firefox) — Firefox profile and extension manager in Rust
+- [SigmaOS-librewolf](https://github.com/AaryanSinghChauhan09/SigmaOS-librewolf) — LibreWolf hardened Firefox profile manager and policy auditor in Rust
+- [SigmaOS-waterfox](https://github.com/AaryanSinghChauhan09/SigmaOS-waterfox) — Waterfox hardened profile manager in Rust

@@ -8,7 +8,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-zen-browser
 - **Description:** Zen Browser workspace, theme, and profile integration in Rust
-- **Implementation:** Rust crate — 2 source file(s), ~539 LOC
+- **Implementation:** Rust — 3 source file(s), ~549 LOC + 1 shell script(s), ~79 LOC
 - **Language:** rust · **Maturity:** unknown
 - **Tests:** `tests/` present · **CI workflows:** 2
 - **Last commit:** docs(wiki): remove stray .bak migration artifacts (2026-12-20)

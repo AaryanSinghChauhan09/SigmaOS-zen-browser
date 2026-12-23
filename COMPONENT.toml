@@ -1,7 +1,7 @@
 [component]
 name = "SigmaOS-zen-browser"
 description = "Zen Browser workspace, theme, and profile integration in Rust"
-category = "browser"
+category = "Browser"
 license = "GPL-3.0-or-later"
 language = "rust"
 

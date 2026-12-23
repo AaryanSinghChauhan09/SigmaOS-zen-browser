@@ -10,4 +10,4 @@ provides = ["sigmaos-zen-browser"]
 depends_on = []
 
 [maturity]
-status = "implemented"
+status = "Implemented"

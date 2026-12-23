@@ -20,7 +20,7 @@ Use this skill whenever modifying `SigmaOS-zen-browser` code, tests, manifests, 
 | **Language** | rust |
 | **License** | GPL-3.0-or-later |
 | **Tier** | Not declared in COMPONENT.toml |
-| **Provides** | None declared |
+| **Provides** | "sigmaos-zen-browser" |
 | **Depends on** | None declared |
 
 ## 2. Current Status
